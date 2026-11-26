@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>ErikRun – 2D Adventure Game</title>
+  <meta name="description" content="ErikRun – Látványos 2D-s platform- és parkourjáték. Ugorj, lőj és győzd le Erik Bosst az erikrun.hu oldalon!">
+  <link rel="canonical" href="https://erikrun.hu/">
+  <meta property="og:title" content="ErikRun – 2D Adventure Game">
+  <meta property="og:description" content="Látványos 2D-s kaland- és parkourjáték!">
+  <meta property="og:url" content="https://erikrun.hu/">
+  <meta property="og:type" content="website">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Lilita+One&family=Russo+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <!-- Player Info Card -->
+        <div class="hud-card player-card">
+          <div class="avatar-ring">
+            <span class="avatar-icon">⚡</span>
+          </div>
+          <div class="player-meta">
+            <span id="hud-player-name" class="hud-name">Erik</span>
+            <div id="hud-health-bar" class="hearts-container">
+              <span class="heart full">❤️</span>
+              <span class="heart full">❤️</span>
+              <span class="heart full">❤️</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coins Counter -->
+        <div class="hud-card coin-card">
+          <span class="coin-icon">🪙</span>
+          <span id="hud-coins" class="coin-amount">0</span>
+        </div>
+      </div>
+
+      <!-- Center Weapon Cooldown Indicator -->
+      <div class="hud-center">
+        <div id="hud-weapon-container" class="hud-card weapon-status-card hidden">
+          <div class="weapon-icon-box">
+            <span class="weapon-ico">🪄</span>
+          </div>
+          <div class="weapon-meter-wrap">
+            <div class="weapon-title-row">
+              <span class="weapon-label">VARÁZSPÁLCA</span>
+              <span id="weapon-timer-text" class="weapon-status-text ready">KÉSZ</span>
+            </div>
+            <div class="cooldown-track">
+              <div id="cooldown-fill" class="cooldown-fill ready"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls / Audio & Settings -->
+      <div class="hud-right">
+        <button id="btn-audio-settings" class="hud-btn" title="Hangbeállítások">⚙️</button>
+        <button id="btn-sound-toggle" class="hud-btn" title="Gyors némítás">🔊</button>
+        <button id="btn-fullscreen" class="hud-btn" title="Teljes képernyő">⛶</button>
+        <div class="hud-card checkpoint-card">
+          <span class="cp-flag">🚩</span>
+          <span id="hud-checkpoint-text">1. Zóna</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Erik Boss Health Bar with BOOST Indicator -->
+    <div id="boss-hud" class="hidden">
+      <div class="boss-frame" id="boss-frame">
+        <div class="boss-title-row">
+          <span class="boss-skull">⚡</span>
+          <span class="boss-name-label">ERIK BOSS</span>
+          <span id="boss-boost-badge" class="boss-boost-badge hidden">🔥 BOOST MÓD 🔥</span>
+          <span class="boss-skull">⚡</span>
+        </div>
+        <div class="boss-hp-track">
+          <div id="boss-hp-fill" class="boss-hp-fill" style="width: 100%;"></div>
+          <div class="boss-hp-segments" id="boss-hp-segments"></div>
+        </div>
+        <div class="boss-hp-text">
+          <span id="boss-hp-numbers">14 / 14 HP</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- On-Screen Touch Controls for Mobile Devices -->
+    <div id="touch-controls" class="touch-controls-container">
+      <div class="touch-dpad">
+        <button id="touch-left" class="touch-btn" aria-label="Balra">◀</button>
+        <button id="touch-right" class="touch-btn" aria-label="Jobbra">▶</button>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-shoot" class="touch-btn touch-action-btn shoot-btn hidden" aria-label="Lövés">⚡</button>
+        <button id="touch-jump" class="touch-btn touch-action-btn jump-btn" aria-label="Ugrás">▲</button>
+      </div>
+    </div>
+
+    <!-- Screen Overlays -->
+
+    <!-- 1. Start Screen with Difficulty Selector -->
+    <div id="screen-start" class="screen-overlay">
+      <div class="start-modal">
+        <!-- Látványos ERIKRUN Logó -->
+        <div class="erikrun-logo-wrap">
+          <div class="logo-spark">✨</div>
+          <h1 class="erikrun-main-logo">ERIK<span class="logo-accent">RUN</span></h1>
+          <div class="logo-domain">erikrun.hu</div>
+        </div>
+        <p class="game-subtitle">2D Adventure & Parkour Platformer</p>
+
+        <!-- Karakter előnézet -->
+        <div class="character-preview-box">
+          <canvas id="previewCanvas" width="120" height="150"></canvas>
+          <div class="character-traits">
+            <span class="badge badge-hair">Barna haj</span>
+            <span class="badge badge-shirt">Fekete póló</span>
+            <span class="badge badge-pants">Szürke nadrág</span>
+            <span class="badge badge-shoes">Fehér cipő</span>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="player-name-input">Hősöd neve:</label>
+          <input type="text" id="player-name-input" maxlength="16" placeholder="pl. Erik" value="Erik" autocomplete="off" spellcheck="false">
+        </div>
+
+        <!-- Nehézségi Szintválasztó (KÖNNYŰ, NORMÁL, NEHÉZ) -->
+        <div class="difficulty-section">
+          <label class="diff-title">VÁLASSZ NEHÉZSÉGET:</label>
+          <div class="difficulty-selector">
+            <button class="diff-btn" data-diff="EASY">
+              <span class="diff-name">KÖNNYŰ</span>
+              <span class="diff-desc">Gyengébb ellenfelek, kevesebb sebződés</span>
+            </button>
+            <button class="diff-btn active" data-diff="NORMAL">
+              <span class="diff-name">NORMÁL</span>
+              <span class="diff-desc">Kiegyensúlyozott parkour & Boss</span>
+            </button>
+            <button class="diff-btn" data-diff="HARD">
+              <span class="diff-name">NEHÉZ</span>
+              <span class="diff-desc">Gyorsabb ellenfelek, Erős Erik Boss</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Nagy látványos KEZDÉS Gomb -->
+        <button id="btn-start-game" class="play-btn glow-btn erikrun-start-btn">
+          <span>KEZDÉS</span>
+          <span class="btn-arrow">🚀</span>
+        </button>
+
+        <div class="controls-guide">
+          <div class="guide-item">
+            <span class="key-pill">A / D</span> vagy <span class="key-pill">⬅️ / ➡️</span> Mozgás
+          </div>
+          <div class="guide-item">
+            <span class="key-pill">W</span> / <span class="key-pill">⬆️</span> / <span class="key-pill">Space</span> Ugrás
+          </div>
+          <div class="guide-item">
+            <span class="key-pill">Egér Bal Klikk</span> / <span class="key-pill">F</span> Lövés
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Audio Settings Modal -->
+    <div id="modal-audio" class="screen-overlay hidden">
+      <div class="settings-modal">
+        <h2 class="settings-title">🎵 Hangbeállítások</h2>
+        
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-name">Háttérzene</span>
+            <span id="label-music-vol" class="setting-val">50%</span>
+          </div>
+          <input type="range" id="slider-music" min="0" max="100" value="50" class="audio-slider">
+          <button id="btn-toggle-music" class="toggle-btn active">BE</button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-name">Hangeffektek (SFX)</span>
+            <span id="label-sfx-vol" class="setting-val">80%</span>
+          </div>
+          <input type="range" id="slider-sfx" min="0" max="100" value="80" class="audio-slider">
+          <button id="btn-toggle-sfx" class="toggle-btn active">BE</button>
+        </div>
+
+        <button id="btn-close-settings" class="play-btn close-settings-btn">
+          <span>BEZÁRÁS</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. Game Over Screen -->
+    <div id="screen-gameover" class="screen-overlay hidden">
+      <div class="gameover-modal">
+        <div class="gameover-skull">💀</div>
+        <h2 class="gameover-title">SAJNOS MEGHALTÁL, PRÓBÁLD ÚJRA</h2>
+        <p class="gameover-desc">Ne csüggedj, a legutóbbi ellenőrzőpontnál újraéledhetsz teljes életerővel!</p>
+        <button id="btn-retry" class="play-btn retry-btn glow-btn">
+          <span>ÚJRAPRÓBÁLÁS</span>
+          <span class="btn-arrow">🔄</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4. Victory Screen -->
+    <div id="screen-victory" class="screen-overlay hidden">
+      <canvas id="confetti-canvas"></canvas>
+      <div class="victory-modal">
+        <div class="victory-trophy">🏆🎉</div>
+        <h2 class="victory-title">SZUPER VAGY, NYERTÉL</h2>
+        <div class="victory-player-badge">
+          <span>Gratulálunk, </span>
+          <strong id="victory-player-name">Erik</strong>!
+        </div>
+        <p class="victory-desc">
+          Legyőzted a megerősített <strong>ERIK BOSS</strong>-t és teljesítetted az összes parkour szakaszt!
+        </p>
+        <div class="victory-stats">
+          <div class="stat-box">
+            <span class="stat-icon">🪙</span>
+            <span id="victory-coins" class="stat-val">0</span>
+            <span class="stat-lbl">Érme összegyűjtve</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-icon">⚔️</span>
+            <span id="victory-diff" class="stat-val">NORMÁL</span>
+            <span class="stat-lbl">Nehézségi szint</span>
+          </div>
+        </div>
+        <button id="btn-play-again" class="play-btn victory-btn glow-btn">
+          <span>ÚJ JÁTÉK (PLAY AGAIN)</span>
+          <span class="btn-arrow">🌟</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating Level Notification -->
+    <div id="toast-message" class="toast-message hidden">
+      <span id="toast-icon">✨</span>
+      <span id="toast-text">Értesítés</span>
+    </div>
+  </div>
+
+  <!-- Game Scripts -->
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/level.js"></script>
+  <script src="js/boss.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
