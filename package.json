@@ -1,0 +1,12 @@
+{
+  "name": "erikrun",
+  "version": "1.0.0",
+  "description": "ErikRun – 2D Adventure & Parkour Platformer",
+  "scripts": {
+    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File server.ps1",
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File server.ps1"
+  },
+  "keywords": ["game", "platformer", "erikrun"],
+  "author": "Erik",
+  "license": "MIT"
+}
